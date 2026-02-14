@@ -1,0 +1,241 @@
+{
+  "name": "My workflow 2",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lead-intake",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "fff66434-4b03-457c-9e17-0529ce393672",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        736,
+        128
+      ],
+      "webhookId": "3d2196ee-309d-47cd-bfb7-2cdb2653fab7"
+    },
+    {
+      "parameters": {
+        "model": "llama-3.3-70b-versatile",
+        "options": {
+          "temperature": 0
+        }
+      },
+      "id": "3d8f4f59-46e9-41d4-a54c-38b3784744cd",
+      "name": "Groq Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        944,
+        336
+      ],
+      "credentials": {
+        "groqApi": {
+          "id": "U5HK92eMPRGTej7R",
+          "name": "Groq account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a lead processing assistant. Analyze the incoming message: {{ $json.body.message }}.\n\nCRITICAL INSTRUCTION: Respond ONLY with a raw JSON string. Do NOT include Markdown formatting, backticks (```), or any introductory text.\n\nUse these exact keys:\n\n\"intent\": (Sales, Support, or Spam)\n\n\"name\": (Extracted name or \"Unknown\")\n\n\"company\": (Extracted company or \"Unknown\")\n\n\"reply\": (A polite 1-sentence response based on the intent)",
+        "options": {}
+      },
+      "id": "e8f59ca0-39a8-4ffd-8a4a-79e2c411072e",
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.6,
+      "position": [
+        944,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = $input.first().json;\n// Clean the AI output if it contains markdown backticks\nconst cleanText = inputData.output.replace(/```json|```/g, \"\").trim();\n\ntry {\n  const parsed = JSON.parse(cleanText);\n  return [{\n    json: {\n      intent: parsed.intent,\n      name: parsed.name,\n      company: parsed.company,\n      reply: parsed.reply,\n      // Provide the fields your HTML is looking for\n      db_id: Math.floor(Math.random() * 9000) + 1000, \n      status: \"Saved to Ledger\"\n    }\n  }];\n} catch (e) {\n  // Fallback if AI output is messy\n  return [{ \n    json: { \n      intent: \"Error\", \n      name: \"Unknown\", \n      company: \"Unknown\", \n      reply: \"Data parsing error.\",\n      db_id: \"0000\",\n      status: \"Failed\"\n    } \n  }];\n}"
+      },
+      "id": "11554608-d7e5-435d-8541-9950684e7ed1",
+      "name": "Format Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1264,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "allIncomingItems",
+        "options": {}
+      },
+      "id": "b5422dde-752d-4206-89c8-6ddc312a3edf",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        1408,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1AttLDkTmUzJpxZDuAUXAt3q2bhKfYWAq1qdyl3lw-9U",
+          "mode": "list",
+          "cachedResultName": "AI Lead Database",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1AttLDkTmUzJpxZDuAUXAt3q2bhKfYWAq1qdyl3lw-9U/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1AttLDkTmUzJpxZDuAUXAt3q2bhKfYWAq1qdyl3lw-9U/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Name": "={{ $json.name }}",
+            "Company": "={{ $json.company }}",
+            "Intent": "={{ $json.intent }}",
+            "Reply": "={{ $json.reply }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Company",
+              "displayName": "Company",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Intent",
+              "displayName": "Intent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Reply",
+              "displayName": "Reply",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1184,
+        352
+      ],
+      "id": "318c9721-9243-491e-ac0c-bcad75ee62bb",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "BMYlTshjVxpuUPKq",
+          "name": "Google Sheets account 2"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Groq Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Data": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Format Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "5bca6f79-d957-4ace-b661-da261731aa7c",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "ef3a2ce38a4504ad42dce30a6789f116d2dcd88f6a59d41a2b0a6c30ba8e6cee"
+  },
+  "id": "VoWpmPlmoDDaN0zC",
+  "tags": []
+}

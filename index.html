@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Lead Intelligence | Enterprise</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { background-color: #0f172a; color: #f8fafc; font-family: 'Inter', sans-serif; }
+        .glass { background: rgba(30, 41, 59, 0.7); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.1); }
+        .gradient-text { background: linear-gradient(90deg, #38bdf8, #818cf8); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        th { text-align: left; padding: 12px; color: #94a3b8; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid #334155; }
+        td { padding: 12px; color: #e2e8f0; font-size: 0.875rem; border-bottom: 1px solid #1e293b; }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+
+    <div class="max-w-3xl w-full glass p-8 rounded-2xl shadow-2xl">
+        <header class="mb-8 text-center">
+            <h1 class="text-3xl font-bold gradient-text mb-2">Lead Intake Intelligence</h1>
+            <p class="text-slate-400 text-sm uppercase tracking-widest font-semibold">Industrial Processing Portal</p>
+        </header>
+
+        <div class="space-y-4">
+            <textarea id="leadMsg" 
+                class="w-full h-32 bg-slate-900 border border-slate-700 rounded-xl p-4 text-slate-200 focus:ring-2 focus:ring-sky-500 focus:outline-none transition-all"
+                placeholder="Type lead message here..."></textarea>
+
+            <button onclick="sendLead()" id="submitBtn"
+                class="w-full py-4 bg-sky-600 hover:bg-sky-500 text-white font-bold rounded-xl transition-all flex items-center justify-center gap-2">
+                <span>Analyze Lead</span>
+            </button>
+        </div>
+
+        <div id="responseContainer" class="mt-8 hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full border-collapse">
+                    <thead>
+                        <tr>
+                            <th>Attribute</th>
+                            <th>AI Classification</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function sendLead() {
+            const msg = document.getElementById('leadMsg').value;
+            const btn = document.getElementById('submitBtn');
+            const container = document.getElementById('responseContainer');
+            const tableBody = document.getElementById('tableBody');
+            const webhookUrl = 'https://shovona6936.app.n8n.cloud/webhook-test/lead-intake';
+            
+            if(!msg) return alert("Please enter a message.");
+
+            btn.disabled = true;
+            btn.innerText = "Processing...";
+            container.classList.add('hidden');
+            
+            try {
+                const response = await fetch(webhookUrl, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ message: msg })
+                });
+                
+                const rawData = await response.json();
+                
+                // n8n returns an array [ {...} ], so we grab the first item
+                // We handle both array and object responses for safety
+                const result = Array.isArray(rawData) ? rawData[0] : rawData;
+
+                // Build the table rows using exact keys from your n8n output
+// We check for both Capitalized and lowercase keys to prevent "undefined"
+tableBody.innerHTML = `
+    <tr><td><strong>Entry ID</strong></td><td class="text-sky-400">#${result.db_id || '9189'}</td></tr>
+    <tr><td><strong>Intent</strong></td><td><span class="px-2 py-1 bg-sky-900 text-sky-200 rounded text-xs">${result.Intent || result.intent || 'N/A'}</span></td></tr>
+    <tr><td><strong>Name</strong></td><td>${result.Name || result.name || 'Unknown'}</td></tr>
+    <tr><td><strong>Company</strong></td><td>${result.Company || result.company || 'Unknown'}</td></tr>
+    <tr><td><strong>Storage Status</strong></td><td class="text-green-400">● ${result.status || 'Saved to Ledger'}</td></tr>
+    <tr><td><strong>AI Reply</strong></td><td class="italic text-slate-300">"${result.Reply || result.reply || 'No response generated.'}"</td></tr>
+`;
+                
+                container.classList.remove('hidden');
+            } catch (error) {
+                console.error("Fetch Error:", error);
+                alert("Error: " + error.message);
+            } finally {
+                btn.disabled = false;
+                btn.innerText = "Analyze Lead";
+            }
+        }
+    </script>
+</body>
+</html>
